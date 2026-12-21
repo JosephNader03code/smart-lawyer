@@ -1,3 +1,5 @@
+import { isApiEnabled } from "@/lib/api";
+import { UnderDevelopment } from "@/components/UnderDevelopment";
 import { CircleCheck } from "lucide-react";
 import { PageHeader } from "@/components/ui";
 
@@ -36,7 +38,7 @@ const plans = [
   },
 ];
 
-export default function PricingPage() {
+function DemoPage() {
   return (
     <section className="space-y-6">
       <PageHeader title="باقات الاشتراك والأسعار" subtitle="الأسعار مبدئية خلال فترة التجربة." />
@@ -60,4 +62,8 @@ export default function PricingPage() {
       </div>
     </section>
   );
+}
+
+export default function PricingPage() {
+  return isApiEnabled ? <UnderDevelopment name="باقات الاشتراك" /> : <DemoPage />;
 }

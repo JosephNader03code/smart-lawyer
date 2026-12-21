@@ -5,6 +5,9 @@ import {
 
 export type NavItem = { href: string; label: string; icon: LucideIcon; soon?: boolean; adminOnly?: boolean };
 
+/** مفتاح القسم في إعدادات الظهور = اسم الصفحة من غير "/". */
+export const featureKey = (href: string) => href.replace(/^\//, "");
+
 export const navItems: NavItem[] = [
   { href: "/dashboard", label: "لوحة التحكم", icon: ChartPie },
   { href: "/case-analysis", label: "تحليل القضايا", icon: Microscope },

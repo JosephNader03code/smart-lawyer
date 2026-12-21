@@ -1,3 +1,5 @@
+import { isApiEnabled } from "@/lib/api";
+import { LiveContradictions } from "@/components/case/LiveCaseViews";
 import { Card, PageHeader, Source } from "@/components/ui";
 import { contradictions, formatDuration } from "@/lib/mock-data";
 
@@ -12,7 +14,7 @@ function Quote({ text, highlight }: { text: string; highlight: string }) {
   );
 }
 
-export default function ContradictionsPage() {
+function DemoPage() {
   return (
     <section className="space-y-6">
       <PageHeader title="كاشف التناقضات" subtitle="مقارنة المستندات والشهادات تلقائياً لإبراز الاختلافات الجوهرية." />
@@ -36,6 +38,16 @@ export default function ContradictionsPage() {
           </Card>
         </div>
       ))}
+    </section>
+  );
+}
+
+export default function ContradictionsPage() {
+  if (!isApiEnabled) return <DemoPage />;
+  return (
+    <section className="space-y-6">
+      <PageHeader title="كاشف التناقضات" subtitle="مقارنة المستندات والشهادات تلقائياً لإبراز الاختلافات الجوهرية." />
+      <LiveContradictions />
     </section>
   );
 }

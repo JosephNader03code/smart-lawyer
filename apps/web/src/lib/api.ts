@@ -88,3 +88,8 @@ export async function getSignupStatus(): Promise<{ signupsOpen: boolean } | null
   const res = await fetch(`${apiUrl.replace(/\/$/, "")}/api/public/signup-status`).catch(() => null);
   return res && res.ok ? res.json() : null;
 }
+
+export type FeatureView = { key: string; name: string; ready: boolean; visible: boolean };
+export const getFeatures = () => apiFetch<FeatureView[]>("/api/features");
+export const adminSetFeature = (key: string, visible: boolean) =>
+  apiFetch<FeatureView[]>(`/api/admin/features/${key}`, { method: "PUT", body: JSON.stringify({ visible }) });

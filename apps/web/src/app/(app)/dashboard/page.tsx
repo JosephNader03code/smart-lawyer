@@ -1,3 +1,5 @@
+import { isApiEnabled } from "@/lib/api";
+import { LiveDashboard } from "./LiveDashboard";
 import Link from "next/link";
 import { Copy, FilePlus2, Gavel, SearchCheck, TriangleAlert, Upload } from "lucide-react";
 import { Card } from "@/components/ui";
@@ -11,7 +13,7 @@ const quickActions = [
   { href: "/documents", icon: Upload, color: "text-emerald-400", title: "المستندات", sub: "أوراق القضية" },
 ];
 
-export default function DashboardPage() {
+function DemoDashboard() {
   const issues = contradictions.length;
   return (
     <section className="space-y-6">
@@ -82,4 +84,8 @@ export default function DashboardPage() {
       </div>
     </section>
   );
+}
+
+export default function DashboardPage() {
+  return isApiEnabled ? <LiveDashboard /> : <DemoDashboard />;
 }

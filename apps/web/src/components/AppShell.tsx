@@ -4,9 +4,9 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { getMe, isApiEnabled, type Me } from "@/lib/api";
+import { getFeatures, getMe, isApiEnabled, type FeatureView, type Me } from "@/lib/api";
 import { Bell, Info, Menu, Plus, Scale, Search, X } from "lucide-react";
-import { navItems } from "./nav";
+import { featureKey, navItems } from "./nav";
 import { SignOutButton } from "./SignOutButton";
 
 type Props = { children: React.ReactNode; userEmail: string | null; authEnabled: boolean };
@@ -18,17 +18,27 @@ export function AppShell({ children, userEmail: serverEmail, authEnabled }: Prop
   const [clientEmail, setClientEmail] = useState<string | null>(null);
   const userEmail = serverEmail ?? clientEmail;
   const [me, setMe] = useState<Me | null>(null);
+  const [features, setFeatures] = useState<FeatureView[] | null>(null);
+  const live = isApiEnabled && authEnabled;
 
-  // حالة الحساب (نشط / مستني موافقة / موقوف) وهل هو أدمن، من السيرفر.
+  // حالة الحساب (نشط / مستني موافقة / موقوف) وهل هو أدمن، والأقسام الظاهرة، من السيرفر.
   useEffect(() => {
-    if (!isApiEnabled || !authEnabled) return;
+    if (!live) return;
     let cancelled = false;
     getMe().then((m) => !cancelled && setMe(m)).catch(() => {});
+    getFeatures().then((f) => !cancelled && setFeatures(f)).catch(() => !cancelled && setFeatures([]));
     return () => {
       cancelled = true;
     };
-  }, [authEnabled]);
+  }, [live]);
   const blocked = me && me.status !== "Active";
+
+  // في النسخة الحقيقية: الأقسام المخفية مابتظهرش في القائمة ومابتفتحش، والأدمن بيشوفها متعلّم عليها «مخفي».
+  const featureOf = (href: string) => features?.find((f) => f.key === featureKey(href));
+  const isVisible = (href: string) => !live || href === "/admin" || featureOf(href)?.visible === true;
+  const currentHref = "/" + (pathname.split("/").filter(Boolean)[0] ?? "");
+  const pageHidden = live && features !== null && !me?.isAdmin && !isVisible(currentHref);
+  const loading = live && (features === null || me === null);
 
   // لو السيرفر مابعتش المستخدم (النسخة الثابتة)، بنجيبه من المتصفح، ولو مش مسجّل بنوديه لصفحة الدخول.
   useEffect(() => {
@@ -59,7 +69,10 @@ export function AppShell({ children, userEmail: serverEmail, authEnabled }: Prop
           </button>
         </div>
         <nav className="custom-scrollbar max-h-[calc(100vh-140px)] space-y-1 overflow-y-auto p-3">
-          {navItems.filter((item) => !item.adminOnly || me?.isAdmin).map(({ href, label, icon: Icon, soon }) => {
+          {navItems
+            .filter((item) => (!item.adminOnly || me?.isAdmin) && (me?.isAdmin || !live || (features !== null && isVisible(item.href))))
+            .map(({ href, label, icon: Icon, soon }) => {
+            const hiddenForUsers = live && me?.isAdmin && href !== "/admin" && featureOf(href)?.visible === false;
             const active = pathname === href;
             return (
               <Link
@@ -74,8 +87,11 @@ export function AppShell({ children, userEmail: serverEmail, authEnabled }: Prop
               >
                 <Icon size={16} className="shrink-0" />
                 {label}
-                {soon && (
+                {!live && soon && (
                   <span className="mr-auto rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-400">قريباً</span>
+                )}
+                {hiddenForUsers && (
+                  <span className="mr-auto rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-400">مخفي</span>
                 )}
               </Link>
             );
@@ -113,7 +129,7 @@ export function AppShell({ children, userEmail: serverEmail, authEnabled }: Prop
           <button className="text-slate-300 lg:hidden" onClick={() => setOpen(true)} aria-label="فتح القائمة">
             <Menu size={20} />
           </button>
-          <div className="relative hidden w-96 max-w-full md:block">
+          <div className={`relative hidden w-96 max-w-full ${live ? "" : "md:block"}`}>
             <Search size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500" />
             <input
               type="text"
@@ -123,10 +139,14 @@ export function AppShell({ children, userEmail: serverEmail, authEnabled }: Prop
             />
           </div>
           <div className="flex items-center gap-4">
-            <button className="relative rounded-lg p-2 text-slate-400 hover:bg-slate-800/50 hover:text-slate-200" aria-label="الإشعارات">
-              <Bell size={16} />
-            </button>
-            <div className="h-4 w-px bg-slate-800" />
+            {!live && (
+              <>
+                <button className="relative rounded-lg p-2 text-slate-400 hover:bg-slate-800/50 hover:text-slate-200" aria-label="الإشعارات">
+                  <Bell size={16} />
+                </button>
+                <div className="h-4 w-px bg-slate-800" />
+              </>
+            )}
             <Link
               href="/case-analysis"
               className="flex items-center gap-2 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-medium text-white shadow-md shadow-blue-600/20 hover:bg-blue-500"
@@ -137,11 +157,19 @@ export function AppShell({ children, userEmail: serverEmail, authEnabled }: Prop
         </header>
 
         <div className="border-b border-amber-500/20 bg-amber-500/10 px-4 py-1.5 text-center text-[11px] text-amber-300 sm:px-6">
-          نسخة تجريبية: البيانات المعروضة أمثلة توضيحية، والتحليل الحقيقي هيتفعّل في المراحل الجاية.
+          {live
+            ? "نسخة تجريبية (Beta): راجع أي نتيجة بنفسك قبل الاعتماد عليها."
+            : "نسخة عرض: البيانات المعروضة أمثلة توضيحية."}
         </div>
 
         <main className="custom-scrollbar flex-1 space-y-6 overflow-y-auto p-4 sm:p-6">
-          {blocked ? (
+          {loading ? (
+            <p className="text-xs text-slate-500">بيحمّل...</p>
+          ) : pageHidden ? (
+            <div className="mx-auto max-w-md rounded-2xl border border-slate-700 bg-slate-900/60 p-6 text-center">
+              <p className="text-sm font-semibold text-slate-300">الصفحة دي مش متاحة حالياً</p>
+            </div>
+          ) : blocked ? (
             <div className="mx-auto max-w-md space-y-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-6 text-center">
               <p className="text-base font-bold text-amber-300">
                 {me.status === "Pending" ? "حسابك مستني موافقة الإدارة" : "حسابك موقوف"}

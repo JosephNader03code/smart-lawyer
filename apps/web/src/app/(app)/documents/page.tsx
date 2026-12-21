@@ -1,3 +1,5 @@
+import { isApiEnabled } from "@/lib/api";
+import { UnderDevelopment } from "@/components/UnderDevelopment";
 import { FileText } from "lucide-react";
 import { PageHeader } from "@/components/ui";
 import { activeCase, documents } from "@/lib/mock-data";
@@ -8,7 +10,7 @@ const statusLabel = {
   failed: { text: "فشلت المعالجة", cls: "text-red-400 bg-red-500/10 border-red-500/20" },
 } as const;
 
-export default function DocumentsPage() {
+function DemoPage() {
   return (
     <section className="space-y-6">
       <PageHeader title="مركز المستندات" subtitle={`أوراق القضية ${activeCase.number} وحالة معالجتها.`} />
@@ -41,4 +43,8 @@ export default function DocumentsPage() {
       </div>
     </section>
   );
+}
+
+export default function DocumentsPage() {
+  return isApiEnabled ? <UnderDevelopment name="مركز المستندات" /> : <DemoPage />;
 }

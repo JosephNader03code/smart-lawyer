@@ -1,7 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { CloudUpload, FileText, RefreshCw, TriangleAlert } from "lucide-react";
+import { CloudUpload, FileText, RefreshCw } from "lucide-react";
+import { ContradictionList } from "@/components/case/ContradictionList";
+import { TimelineList } from "@/components/case/TimelineList";
 import { Card } from "@/components/ui";
 import {
   ApiError, createCase, getContradictions, getTimeline, listCases, listDocuments, reanalyzeDocument, uploadDocument,
@@ -11,23 +13,12 @@ import {
 const inputClass =
   "w-full rounded-lg border border-slate-800 bg-slate-900 px-3 py-2 text-xs text-slate-200 focus:border-blue-500 focus:outline-none";
 
-const kindLabel: Record<string, string> = {
-  signing: "توقيع", delivery: "تسليم", notice: "إخطار", incident: "حادث", payment: "دفع", hearing: "جلسة", other: "حدث",
-};
-
 const statusLabel: Record<DocumentSummary["status"], { text: string; cls: string }> = {
   Processed: { text: "تم التحليل", cls: "text-emerald-400 border-emerald-500/20 bg-emerald-500/10" },
   Processing: { text: "جاري التحليل", cls: "text-amber-400 border-amber-500/20 bg-amber-500/10" },
   Uploaded: { text: "اترفع", cls: "text-slate-300 border-slate-700 bg-slate-800" },
   Failed: { text: "مااتحللش", cls: "text-red-400 border-red-500/20 bg-red-500/10" },
 };
-
-function formatDate(iso: string, hasTime: boolean) {
-  const d = new Date(iso);
-  const date = new Intl.DateTimeFormat("ar-EG-u-nu-latn", { day: "numeric", month: "long", year: "numeric" }).format(d);
-  if (!hasTime) return date;
-  return `${date} — ${d.getHours().toString().padStart(2, "0")}:${d.getMinutes().toString().padStart(2, "0")}`;
-}
 
 function message(err: unknown) {
   return err instanceof ApiError ? err.message : "مقدرناش نوصل للسيرفر.";
@@ -109,7 +100,6 @@ export function CaseWorkspace() {
     });
   };
 
-  const conflictIds = new Set(timeline?.conflicts.flatMap((c) => c.eventIds) ?? []);
 
   return (
     <div className="space-y-6">
@@ -188,48 +178,14 @@ export function CaseWorkspace() {
       {timeline && timeline.events.length > 0 && (
         <Card className="space-y-4">
           <h3 className="text-xs font-bold text-slate-300">الخط الزمني</h3>
-          {timeline.conflicts.map((c, i) => (
-            <p key={i} className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-300">
-              <TriangleAlert size={12} className="ml-1 inline" /> {c.message}
-            </p>
-          ))}
-          <ol className="relative mr-4 space-y-5 border-r-2 border-slate-800">
-            {timeline.events.map((e) => {
-              const conflict = conflictIds.has(e.id);
-              return (
-                <li key={e.id} className="relative pr-6">
-                  <div className={`absolute -right-[9px] top-1 h-4 w-4 rounded-full border-4 border-slate-900 ${conflict ? "bg-amber-500" : "bg-blue-600"}`} />
-                  <div className={`space-y-1 rounded-xl border p-3 ${conflict ? "border-amber-500/30 bg-amber-950/20" : "border-slate-800 bg-slate-900"}`}>
-                    <span className={`text-xs font-bold ${conflict ? "text-amber-400" : "text-blue-400"}`}>
-                      {formatDate(e.date, e.hasTime)} • {kindLabel[e.kind] ?? e.kind}
-                    </span>
-                    <h4 className="text-sm font-semibold text-slate-200">{e.title}</h4>
-                    <p className="text-xs italic text-slate-400">«{e.quote}»</p>
-                    {e.document && <span className="text-[10px] text-blue-400">المصدر: {e.document}</span>}
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
+          <TimelineList timeline={timeline} />
         </Card>
       )}
 
       {contradictions.length > 0 && (
         <Card className="space-y-4">
           <h3 className="text-xs font-bold text-slate-300">التناقضات بين المستندات</h3>
-          {contradictions.map((c, i) => (
-            <div key={i} className="space-y-2">
-              <p className="text-xs font-bold text-amber-400">{c.explanation}</p>
-              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                {[c.first, c.second].map((side, j) => (
-                  <div key={j} className="space-y-1 rounded-lg border border-slate-800 bg-slate-900 p-3 text-xs">
-                    <span className="block font-bold text-slate-300">{side.document}</span>
-                    <p className="italic text-slate-400">«{side.quote}»</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          ))}
+          <ContradictionList items={contradictions} />
         </Card>
       )}
 

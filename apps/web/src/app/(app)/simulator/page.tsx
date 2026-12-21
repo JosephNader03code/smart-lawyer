@@ -1,6 +1,8 @@
+import { isApiEnabled } from "@/lib/api";
+import { UnderDevelopment } from "@/components/UnderDevelopment";
 import { Card, ComingSoon, PageHeader } from "@/components/ui";
 
-export default function SimulatorPage() {
+function DemoPage() {
   return (
     <section className="space-y-6">
       <PageHeader title="محاكي المحاكمة" subtitle="اختبر حججك أمام محاكاة للقاضي ومحامي الخصم." />
@@ -13,4 +15,8 @@ export default function SimulatorPage() {
       <ComingSoon milestone="M7">المحاكي هيتبني بعد فترة التجربة، حسب تقييم المحامين.</ComingSoon>
     </section>
   );
+}
+
+export default function SimulatorPage() {
+  return isApiEnabled ? <UnderDevelopment name="محاكي المحاكمة" /> : <DemoPage />;
 }

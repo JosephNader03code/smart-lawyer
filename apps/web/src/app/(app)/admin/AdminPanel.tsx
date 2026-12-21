@@ -2,7 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { Card } from "@/components/ui";
-import { adminGetSettings, adminListUsers, adminSetSignupsOpen, adminSetStatus, ApiError, type AdminUser } from "@/lib/api";
+import {
+  adminGetSettings, adminListUsers, adminSetFeature, adminSetSignupsOpen, adminSetStatus, ApiError, getFeatures,
+  type AdminUser, type FeatureView,
+} from "@/lib/api";
 
 const statusView: Record<AdminUser["status"], { text: string; cls: string }> = {
   Active: { text: "نشط", cls: "text-emerald-400 border-emerald-500/20 bg-emerald-500/10" },
@@ -15,16 +18,18 @@ const dateFmt = new Intl.DateTimeFormat("ar-EG-u-nu-latn", { day: "numeric", mon
 export function AdminPanel() {
   const [users, setUsers] = useState<AdminUser[] | null>(null);
   const [signupsOpen, setSignupsOpen] = useState<boolean | null>(null);
+  const [features, setFeatures] = useState<FeatureView[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    Promise.all([adminListUsers(), adminGetSettings()])
-      .then(([u, s]) => {
+    Promise.all([adminListUsers(), adminGetSettings(), getFeatures()])
+      .then(([u, s, f]) => {
         if (cancelled) return;
         setUsers(u);
         setSignupsOpen(s.signupsOpen);
+        setFeatures(f);
       })
       .catch((e) => !cancelled && setError(e instanceof ApiError ? e.message : "مقدرناش نوصل للسيرفر."));
     return () => {
@@ -75,6 +80,32 @@ export function AdminPanel() {
         >
           {signupsOpen ? "اقفل التسجيل" : "افتح التسجيل"}
         </button>
+      </Card>
+
+      <Card className="space-y-3">
+        <div>
+          <h3 className="text-sm font-bold text-slate-200">الأقسام الظاهرة للمستخدمين</h3>
+          <p className="text-xs text-slate-400">إنت كأدمن شايف كل الأقسام. القسم المخفي مابيظهرش لأي مستخدم تاني، والسيرفر بيرفضه.</p>
+        </div>
+        <div className="divide-y divide-slate-800">
+          {features.map((f) => (
+            <div key={f.key} className="flex items-center justify-between gap-3 py-2 text-xs">
+              <div className="flex items-center gap-2">
+                <span className="text-slate-200">{f.name}</span>
+                <span className={`rounded-full border px-2 py-0.5 text-[10px] ${f.ready ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-400" : "border-slate-700 bg-slate-800 text-slate-400"}`}>
+                  {f.ready ? "جاهز" : "تحت التطوير"}
+                </span>
+              </div>
+              <button
+                disabled={busy !== null}
+                onClick={() => run(`f-${f.key}`, async () => setFeatures(await adminSetFeature(f.key, !f.visible)))}
+                className={`shrink-0 rounded px-3 py-1 font-bold text-white disabled:opacity-50 ${f.visible ? "bg-slate-700 hover:bg-slate-600" : "bg-blue-600 hover:bg-blue-500"}`}
+              >
+                {f.visible ? "إخفاء" : "إظهار"}
+              </button>
+            </div>
+          ))}
+        </div>
       </Card>
 
       <Card className="space-y-3">

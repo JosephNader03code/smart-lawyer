@@ -1,7 +1,9 @@
+import { isApiEnabled } from "@/lib/api";
+import { UnderDevelopment } from "@/components/UnderDevelopment";
 import { Card, PageHeader, Source } from "@/components/ui";
 import { strategy } from "@/lib/mock-data";
 
-export default function StrategyPage() {
+function DemoPage() {
   return (
     <section className="space-y-6">
       <PageHeader title="بناء استراتيجية الترافع" subtitle="تجميع الحجج والأدلة لتحديد خطة الترافع المناسبة." />
@@ -13,4 +15,8 @@ export default function StrategyPage() {
       </Card>
     </section>
   );
+}
+
+export default function StrategyPage() {
+  return isApiEnabled ? <UnderDevelopment name="استراتيجية القضية" /> : <DemoPage />;
 }

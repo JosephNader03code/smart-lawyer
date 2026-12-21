@@ -1,6 +1,8 @@
+import { isApiEnabled } from "@/lib/api";
+import { UnderDevelopment } from "@/components/UnderDevelopment";
 import { Card, ComingSoon, PageHeader } from "@/components/ui";
 
-export default function SimilarCasesPage() {
+function DemoPage() {
   return (
     <section className="space-y-6">
       <PageHeader title="القضايا والسوابق المشابهة" subtitle="مطابقة وقائع قضيتك مع أحكام محكمة النقض." />
@@ -16,4 +18,8 @@ export default function SimilarCasesPage() {
       <ComingSoon milestone="M3">البحث في أحكام النقض الحقيقية هيتفعّل لما قاعدة البيانات القانونية تجهز.</ComingSoon>
     </section>
   );
+}
+
+export default function SimilarCasesPage() {
+  return isApiEnabled ? <UnderDevelopment name="القضايا المشابهة" /> : <DemoPage />;
 }

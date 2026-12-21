@@ -101,6 +101,19 @@ public static class SupabaseAuth
                 });
                 return;
             }
+
+            // الأقسام اللي الأدمن مخفيها مقفولة من السيرفر كمان (الأدمن بيقدر يجربها).
+            if (!isAdmin && FeatureCatalog.All.FirstOrDefault(f => f.ApiPrefix is not null
+                    && context.Request.Path.StartsWithSegments(f.ApiPrefix)) is { } feature)
+            {
+                var features = context.RequestServices.GetRequiredService<FeatureService>();
+                if (!await features.IsVisibleAsync(feature.Key, context.RequestAborted))
+                {
+                    context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                    await context.Response.WriteAsJsonAsync(new { error = "الميزة دي مش متاحة حالياً.", feature = feature.Key });
+                    return;
+                }
+            }
         }
         await next();
     });

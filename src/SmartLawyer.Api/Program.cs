@@ -104,6 +104,10 @@ static void MapAccountEndpoints(WebApplication app)
         Results.Ok(new { tenant.UserId, tenant.Email, tenant.OrganizationId, Status = tenant.Status?.ToString(), tenant.IsAdmin }))
         .RequireAuthorization();
 
+    // الأقسام الظاهرة: المستخدم بيشوفها عشان القائمة، والأدمن بيشوف كل حاجة.
+    app.MapGet("/api/features", async (FeatureService features, CancellationToken ct) => Results.Ok(await features.ListAsync(ct)))
+        .RequireAuthorization();
+
     // من غير تسجيل دخول: صفحة التسجيل بتعرض لو الحسابات الجديدة محتاجة موافقة.
     app.MapGet("/api/public/signup-status", async (AccountService accounts, CancellationToken ct) =>
         Results.Ok(new { signupsOpen = await accounts.AreSignupsOpenAsync(ct) }));
@@ -213,6 +217,19 @@ static void MapAdminEndpoints(WebApplication app)
         }
     });
 
+    admin.MapPut("/features/{key}", async (string key, SetFeatureRequest r, FeatureService features, CancellationToken ct) =>
+    {
+        try
+        {
+            await features.SetVisibleAsync(key, r.Visible, ct);
+            return Results.Ok(await features.ListAsync(ct));
+        }
+        catch (UnknownFeatureException ex)
+        {
+            return Results.NotFound(new { error = ex.Message });
+        }
+    });
+
     admin.MapGet("/settings", async (AdminService svc, CancellationToken ct) =>
         Results.Ok(new { signupsOpen = await svc.AreSignupsOpenAsync(ct) }));
 
@@ -266,6 +283,8 @@ public sealed record CreateCaseRequest(string? Title, string? Number, string? Ty
 public sealed record SetStatusRequest(string? Status);
 
 public sealed record AdminSettingsRequest(bool SignupsOpen);
+
+public sealed record SetFeatureRequest(bool Visible);
 
 // Exposed for integration tests (WebApplicationFactory).
 public partial class Program;

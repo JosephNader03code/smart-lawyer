@@ -1,7 +1,9 @@
+import { isApiEnabled } from "@/lib/api";
+import { LiveTimeline } from "@/components/case/LiveCaseViews";
 import { Card, PageHeader, Source } from "@/components/ui";
 import { formatArabicDate, timeline, timelineConflicts } from "@/lib/mock-data";
 
-export default function TimelinePage() {
+function DemoPage() {
   return (
     <section className="space-y-6">
       <PageHeader title="تحليل الخط الزمني" subtitle="ترتيب أحداث القضية تلقائياً واكتشاف التعارض في التواريخ." />
@@ -34,6 +36,16 @@ export default function TimelinePage() {
           })}
         </ol>
       </Card>
+    </section>
+  );
+}
+
+export default function TimelinePage() {
+  if (!isApiEnabled) return <DemoPage />;
+  return (
+    <section className="space-y-6">
+      <PageHeader title="تحليل الخط الزمني" subtitle="ترتيب أحداث القضية تلقائياً واكتشاف التعارض في التواريخ." />
+      <LiveTimeline />
     </section>
   );
 }
