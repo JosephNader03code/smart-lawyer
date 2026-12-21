@@ -30,6 +30,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ITenant
     public DbSet<UsageQuota> UsageQuotas => Set<UsageQuota>();
     public DbSet<LlmUsage> LlmUsages => Set<LlmUsage>();
     public DbSet<Membership> Memberships => Set<Membership>();
+    public DbSet<PlatformSetting> PlatformSettings => Set<PlatformSetting>();
     public DbSet<AnswerCacheEntry> AnswerCache => Set<AnswerCacheEntry>();
 
     /// <summary>الجداول اللي عليها Row-Level Security (بأسمائها في Postgres).</summary>
@@ -75,8 +76,16 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ITenant
         });
 
         b.Entity<Organization>(e => e.Property(x => x.Name).HasMaxLength(300));
+        b.Entity<PlatformSetting>(e =>
+        {
+            e.HasKey(x => x.Key);
+            e.Property(x => x.Key).HasMaxLength(100);
+        });
         b.Entity<Membership>(e =>
         {
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
+            e.Property(x => x.Email).HasMaxLength(320);
+            e.HasIndex(x => x.Status);
             e.HasKey(x => x.UserId);
             e.HasOne<Organization>().WithMany().HasForeignKey(x => x.OrganizationId).OnDelete(DeleteBehavior.Cascade);
         });

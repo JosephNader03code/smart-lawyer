@@ -70,6 +70,9 @@ public sealed class DatabaseFixture : IAsyncLifetime
             GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA app TO {AppRole};
             GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA app TO {AppRole};
             """);
+
+        // أغلب الـ tests بتفترض التسجيل مفتوح؛ tests التسجيل المقفول بتقفله بنفسها.
+        await Exec(conn, "INSERT INTO app.platform_settings (key, value, updated_at) VALUES ('signups_open', 'true', now())");
     }
 
     public AppDbContext CreateContext(Guid? organizationId, bool asAppRole = false)

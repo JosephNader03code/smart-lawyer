@@ -96,7 +96,7 @@ public class ResearchTests(DatabaseFixture fx) : IClassFixture<DatabaseFixture>,
     {
         var accounts = new AccountService(new TenantDbContextFactory(fx.ConnectionString));
         var user = Guid.NewGuid();
-        return (await accounts.EnsureAccountAsync(user, $"{user:N}@test.local"), user);
+        return ((await accounts.EnsureAccountAsync(user, $"{user:N}@test.local")).OrganizationId, user);
     }
 
     private ResearchService Service(Infrastructure.Persistence.AppDbContext db, FakeLlm llm, int perDay = 15) =>
@@ -175,8 +175,8 @@ public class ResearchTests(DatabaseFixture fx) : IClassFixture<DatabaseFixture>,
         var accounts = new AccountService(new TenantDbContextFactory(fx.ConnectionString));
         var user = Guid.NewGuid();
 
-        var first = await accounts.EnsureAccountAsync(user, "lawyer@test.local");
-        var again = await accounts.EnsureAccountAsync(user, "lawyer@test.local");
+        var first = (await accounts.EnsureAccountAsync(user, "lawyer@test.local")).OrganizationId;
+        var again = (await accounts.EnsureAccountAsync(user, "lawyer@test.local")).OrganizationId;
 
         Assert.Equal(first, again);
         await using var db = fx.CreateContext(first, asAppRole: true);

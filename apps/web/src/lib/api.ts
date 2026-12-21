@@ -70,3 +70,21 @@ export const reanalyzeDocument = (caseId: string, docId: string) =>
   apiFetch<DocumentSummary>(`/api/cases/${caseId}/documents/${docId}/reanalyze`, { method: "POST" });
 export const getTimeline = (caseId: string) => apiFetch<TimelineView>(`/api/cases/${caseId}/timeline`);
 export const getContradictions = (caseId: string) => apiFetch<ContradictionView[]>(`/api/cases/${caseId}/contradictions`);
+
+export type Me = { userId: string; email: string; status: "Active" | "Pending" | "Disabled"; isAdmin: boolean };
+export type AdminUser = { userId: string; email: string; status: Me["status"]; createdAt: string; statusChangedAt: string | null; isAdmin: boolean };
+
+export const getMe = () => apiFetch<Me>("/api/me");
+export const adminListUsers = () => apiFetch<AdminUser[]>("/api/admin/users");
+export const adminSetStatus = (userId: string, status: Me["status"]) =>
+  apiFetch<AdminUser>(`/api/admin/users/${userId}/status`, { method: "PUT", body: JSON.stringify({ status }) });
+export const adminGetSettings = () => apiFetch<{ signupsOpen: boolean }>("/api/admin/settings");
+export const adminSetSignupsOpen = (signupsOpen: boolean) =>
+  apiFetch<{ signupsOpen: boolean }>("/api/admin/settings", { method: "PUT", body: JSON.stringify({ signupsOpen }) });
+
+/** من غير تسجيل دخول: هل الحسابات الجديدة بتشتغل على طول ولا محتاجة موافقة. */
+export async function getSignupStatus(): Promise<{ signupsOpen: boolean } | null> {
+  if (!apiUrl) return null;
+  const res = await fetch(`${apiUrl.replace(/\/$/, "")}/api/public/signup-status`).catch(() => null);
+  return res && res.ok ? res.json() : null;
+}

@@ -5,6 +5,7 @@ using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Protocols;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Microsoft.IdentityModel.Tokens;
+using SmartLawyer.Infrastructure.Persistence.Entities;
 using SmartLawyer.Infrastructure.Tenancy;
 
 namespace SmartLawyer.Api.Auth;
@@ -66,7 +67,10 @@ public static class SupabaseAuth
         return services;
     }
 
-    /// <summary>بعد التحقق من التوكن: نعرف المكتب (ونعمله لو أول دخول) ونحطه في سياق الطلب.</summary>
+    /// <summary>
+    /// بعد التحقق من التوكن: نعرف المكتب وحالة الحساب (ونعمله لو أول دخول) ونحطهم في سياق الطلب.
+    /// الحساب المستني موافقة أو الموقوف مايقدرش يستخدم أي حاجة غير /api/me (عشان الواجهة تعرض حالته).
+    /// </summary>
     public static IApplicationBuilder UseTenantResolution(this IApplicationBuilder app) => app.Use(async (context, next) =>
     {
         var user = context.User;
@@ -74,11 +78,29 @@ public static class SupabaseAuth
             && Guid.TryParse(user.FindFirstValue(JwtRegisteredClaimNames.Sub), out var userId))
         {
             var email = user.FindFirstValue("email") ?? $"{userId}@unknown";
+            var admins = context.RequestServices.GetRequiredService<AdminOptions>();
             var accounts = context.RequestServices.GetRequiredService<AccountService>();
             var tenant = context.RequestServices.GetRequiredService<RequestTenantContext>();
-            tenant.OrganizationId = await accounts.EnsureAccountAsync(userId, email, context.RequestAborted);
+            var isAdmin = admins.IsAdmin(userId);
+            var account = await accounts.EnsureAccountAsync(userId, email, isAdmin, context.RequestAborted);
+            tenant.OrganizationId = account.OrganizationId;
             tenant.UserId = userId;
             tenant.Email = email;
+            tenant.Status = account.Status;
+            tenant.IsAdmin = isAdmin;
+
+            if (account.Status != AccountStatus.Active && context.Request.Path != "/api/me")
+            {
+                context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                await context.Response.WriteAsJsonAsync(new
+                {
+                    error = account.Status == AccountStatus.Pending
+                        ? "حسابك مستني موافقة الإدارة. هنبلّغك أول ما يتفعّل."
+                        : "حسابك موقوف. تواصل مع الإدارة.",
+                    status = account.Status.ToString(),
+                });
+                return;
+            }
         }
         await next();
     });

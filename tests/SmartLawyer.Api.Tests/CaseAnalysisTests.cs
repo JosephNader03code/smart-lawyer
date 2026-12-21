@@ -97,7 +97,7 @@ public class CaseAnalysisServiceTests(DatabaseFixture fx) : IClassFixture<Databa
     private async Task<(Guid Org, Guid User)> AccountAsync()
     {
         var user = Guid.NewGuid();
-        return (await new AccountService(new TenantDbContextFactory(fx.ConnectionString)).EnsureAccountAsync(user, $"{user:N}@t.local"), user);
+        return ((await new AccountService(new TenantDbContextFactory(fx.ConnectionString)).EnsureAccountAsync(user, $"{user:N}@t.local")).OrganizationId, user);
     }
 
     private CaseAnalysisService Service(AppDbContext db, FakeLlm llm, int perDay = 10) =>

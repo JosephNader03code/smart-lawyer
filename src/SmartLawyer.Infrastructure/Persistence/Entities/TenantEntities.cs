@@ -120,15 +120,40 @@ public sealed class LlmUsage : ITenantOwned
     public DateTimeOffset CreatedAt { get; set; }
 }
 
+public enum AccountStatus
+{
+    /// <summary>يقدر يستخدم المنصة.</summary>
+    Active = 0,
+
+    /// <summary>سجّل والتسجيل مقفول: مستني موافقة الأدمن.</summary>
+    Pending = 1,
+
+    /// <summary>الأدمن أوقفه.</summary>
+    Disabled = 2,
+}
+
 /// <summary>
-/// ربط المستخدم (من Supabase Auth) بمكتبه. مفيش عليه Row-Level Security لأننا محتاجينه عشان نعرف المكتب أصلاً،
-/// وفيه أرقام بس من غير أي بيانات حساسة.
+/// ربط المستخدم (من Supabase Auth) بمكتبه، وحالة حسابه. مفيش عليه Row-Level Security لأننا محتاجينه عشان نعرف المكتب
+/// والحالة قبل أي حاجة، ولأن لوحة الأدمن بتعرض كل الحسابات. أدوار المتصفح في Supabase ماعندهاش أي صلاحية عليه.
 /// </summary>
 public sealed class Membership
 {
     public Guid UserId { get; set; }
     public Guid OrganizationId { get; set; }
+    public string Email { get; set; } = "";
+    public AccountStatus Status { get; set; } = AccountStatus.Active;
     public DateTimeOffset CreatedAt { get; set; }
+    public DateTimeOffset? StatusChangedAt { get; set; }
+}
+
+/// <summary>إعدادات عامة للمنصة بيتحكم فيها الأدمن (مثلاً: التسجيل مفتوح ولا محتاج موافقة).</summary>
+public sealed class PlatformSetting
+{
+    public const string SignupsOpen = "signups_open";
+
+    public required string Key { get; set; }
+    public required string Value { get; set; }
+    public DateTimeOffset UpdatedAt { get; set; }
 }
 
 /// <summary>إجابات بحث محفوظة لكل مكتب، عشان السؤال المتكرر مايتحسبش تاني على حد الاستخدام ولا على التكلفة.</summary>

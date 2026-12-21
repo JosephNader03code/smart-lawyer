@@ -1,9 +1,9 @@
 import {
   ChartPie, Microscope, History, TriangleAlert, Copy, SearchCheck, Swords, Gavel,
-  FolderClosed, Database, Gem, type LucideIcon,
+  FolderClosed, Database, Gem, ShieldCheck, type LucideIcon,
 } from "lucide-react";
 
-export type NavItem = { href: string; label: string; icon: LucideIcon; soon?: boolean };
+export type NavItem = { href: string; label: string; icon: LucideIcon; soon?: boolean; adminOnly?: boolean };
 
 export const navItems: NavItem[] = [
   { href: "/dashboard", label: "لوحة التحكم", icon: ChartPie },
@@ -17,4 +17,5 @@ export const navItems: NavItem[] = [
   { href: "/documents", label: "مركز المستندات", icon: FolderClosed },
   { href: "/knowledge-base", label: "قاعدة معرفة المكتب", icon: Database, soon: true },
   { href: "/pricing", label: "باقات الاشتراك", icon: Gem },
+  { href: "/admin", label: "لوحة الأدمن", icon: ShieldCheck, adminOnly: true },
 ];

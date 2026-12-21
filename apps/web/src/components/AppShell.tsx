@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { getMe, isApiEnabled, type Me } from "@/lib/api";
 import { Bell, Info, Menu, Plus, Scale, Search, X } from "lucide-react";
 import { navItems } from "./nav";
 import { SignOutButton } from "./SignOutButton";
@@ -16,6 +17,18 @@ export function AppShell({ children, userEmail: serverEmail, authEnabled }: Prop
   const [open, setOpen] = useState(false);
   const [clientEmail, setClientEmail] = useState<string | null>(null);
   const userEmail = serverEmail ?? clientEmail;
+  const [me, setMe] = useState<Me | null>(null);
+
+  // حالة الحساب (نشط / مستني موافقة / موقوف) وهل هو أدمن، من السيرفر.
+  useEffect(() => {
+    if (!isApiEnabled || !authEnabled) return;
+    let cancelled = false;
+    getMe().then((m) => !cancelled && setMe(m)).catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [authEnabled]);
+  const blocked = me && me.status !== "Active";
 
   // لو السيرفر مابعتش المستخدم (النسخة الثابتة)، بنجيبه من المتصفح، ولو مش مسجّل بنوديه لصفحة الدخول.
   useEffect(() => {
@@ -46,7 +59,7 @@ export function AppShell({ children, userEmail: serverEmail, authEnabled }: Prop
           </button>
         </div>
         <nav className="custom-scrollbar max-h-[calc(100vh-140px)] space-y-1 overflow-y-auto p-3">
-          {navItems.map(({ href, label, icon: Icon, soon }) => {
+          {navItems.filter((item) => !item.adminOnly || me?.isAdmin).map(({ href, label, icon: Icon, soon }) => {
             const active = pathname === href;
             return (
               <Link
@@ -127,7 +140,22 @@ export function AppShell({ children, userEmail: serverEmail, authEnabled }: Prop
           نسخة تجريبية: البيانات المعروضة أمثلة توضيحية، والتحليل الحقيقي هيتفعّل في المراحل الجاية.
         </div>
 
-        <main className="custom-scrollbar flex-1 space-y-6 overflow-y-auto p-4 sm:p-6">{children}</main>
+        <main className="custom-scrollbar flex-1 space-y-6 overflow-y-auto p-4 sm:p-6">
+          {blocked ? (
+            <div className="mx-auto max-w-md space-y-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-6 text-center">
+              <p className="text-base font-bold text-amber-300">
+                {me.status === "Pending" ? "حسابك مستني موافقة الإدارة" : "حسابك موقوف"}
+              </p>
+              <p className="text-xs text-slate-300">
+                {me.status === "Pending"
+                  ? "اتسجّلت بنجاح. أول ما الإدارة توافق على حسابك هتقدر تستخدم المنصة."
+                  : "تواصل مع الإدارة لو شايف إن ده حصل بالغلط."}
+              </p>
+            </div>
+          ) : (
+            children
+          )}
+        </main>
 
         <footer className="shrink-0 border-t border-slate-800/80 bg-navy-950 px-4 py-2.5 text-center sm:px-6">
           <p className="text-[11px] font-medium text-slate-400">

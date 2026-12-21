@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Scale } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { getSignupStatus } from "@/lib/api";
 
 const inputClass =
   "w-full rounded-lg border border-slate-800 bg-slate-900 px-3 py-2 text-sm text-slate-200 focus:border-blue-500 focus:outline-none";
@@ -17,6 +18,16 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const [message, setMessage] = useState<{ kind: "error" | "info"; text: string } | null>(null);
   const [loading, setLoading] = useState(false);
   const isLogin = mode === "login";
+  const [signupsOpen, setSignupsOpen] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    if (isLogin) return;
+    let cancelled = false;
+    getSignupStatus().then((s) => !cancelled && setSignupsOpen(s?.signupsOpen ?? null));
+    return () => {
+      cancelled = true;
+    };
+  }, [isLogin]);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -65,6 +76,12 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
           <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-300">
             تسجيل الدخول مش متفعّل لسه (مفاتيح Supabase مش موجودة).{" "}
             <Link href="/dashboard" className="underline">ادخل في وضع التطوير</Link>
+          </p>
+        )}
+
+        {!isLogin && signupsOpen === false && (
+          <p className="rounded-lg border border-blue-500/30 bg-blue-500/10 p-3 text-xs text-blue-200">
+            الحسابات الجديدة محتاجة موافقة الإدارة قبل الاستخدام.
           </p>
         )}
 

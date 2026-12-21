@@ -20,6 +20,7 @@ builder.Services.AddSupabaseAuth(supabase);
 var llmOptions = builder.Configuration.GetSection(LlmOptions.Section).Get<LlmOptions>() ?? new LlmOptions();
 builder.Services.AddLlm(llmOptions);
 builder.Services.AddSingleton(builder.Configuration.GetSection(QuotaOptions.Section).Get<QuotaOptions>() ?? new QuotaOptions());
+builder.Services.AddSingleton(builder.Configuration.GetSection(AdminOptions.Section).Get<AdminOptions>() ?? new AdminOptions());
 builder.Services.AddSingleton(builder.Configuration.GetSection(ResearchOptions.Section).Get<ResearchOptions>() ?? new ResearchOptions());
 
 var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
@@ -50,6 +51,7 @@ if (hasDatabase)
     MapAccountEndpoints(app);
     MapResearchEndpoints(app);
     MapCaseEndpoints(app);
+    MapAdminEndpoints(app);
 }
 else
 {
@@ -99,8 +101,12 @@ static void MapLegalEndpoints(WebApplication app)
 static void MapAccountEndpoints(WebApplication app)
 {
     app.MapGet("/api/me", (RequestTenantContext tenant) =>
-        Results.Ok(new { tenant.UserId, tenant.Email, tenant.OrganizationId }))
+        Results.Ok(new { tenant.UserId, tenant.Email, tenant.OrganizationId, Status = tenant.Status?.ToString(), tenant.IsAdmin }))
         .RequireAuthorization();
+
+    // من غير تسجيل دخول: صفحة التسجيل بتعرض لو الحسابات الجديدة محتاجة موافقة.
+    app.MapGet("/api/public/signup-status", async (AccountService accounts, CancellationToken ct) =>
+        Results.Ok(new { signupsOpen = await accounts.AreSignupsOpenAsync(ct) }));
 }
 
 static void MapResearchEndpoints(WebApplication app)
@@ -177,6 +183,46 @@ static void MapCaseEndpoints(WebApplication app)
         Handle(() => svc.GetContradictionsAsync(id, ct)));
 }
 
+static void MapAdminEndpoints(WebApplication app)
+{
+    var admin = app.MapGroup("/api/admin").RequireAuthorization()
+        .AddEndpointFilter(async (ctx, next) =>
+            ctx.HttpContext.RequestServices.GetRequiredService<RequestTenantContext>().IsAdmin
+                ? await next(ctx)
+                : Results.Json(new { error = "الصفحة دي للأدمن بس." }, statusCode: StatusCodes.Status403Forbidden));
+
+    admin.MapGet("/users", async (AdminService svc, CancellationToken ct) => Results.Ok(await svc.ListUsersAsync(ct)));
+
+    admin.MapPut("/users/{userId:guid}/status", async (Guid userId, SetStatusRequest r, AdminService svc, CancellationToken ct) =>
+    {
+        if (!Enum.TryParse<AccountStatus>(r.Status, ignoreCase: true, out var status) || !Enum.IsDefined(status))
+        {
+            return Results.BadRequest(new { error = "الحالة لازم تكون Active أو Pending أو Disabled." });
+        }
+        try
+        {
+            return Results.Ok(await svc.SetStatusAsync(userId, status, ct));
+        }
+        catch (AccountNotFoundException)
+        {
+            return Results.NotFound(new { error = "الحساب مش موجود." });
+        }
+        catch (CannotChangeAdminException ex)
+        {
+            return Results.BadRequest(new { error = ex.Message });
+        }
+    });
+
+    admin.MapGet("/settings", async (AdminService svc, CancellationToken ct) =>
+        Results.Ok(new { signupsOpen = await svc.AreSignupsOpenAsync(ct) }));
+
+    admin.MapPut("/settings", async (AdminSettingsRequest r, AdminService svc, CancellationToken ct) =>
+    {
+        await svc.SetSignupsOpenAsync(r.SignupsOpen, ct);
+        return Results.Ok(new { signupsOpen = r.SignupsOpen });
+    });
+}
+
 static async Task<IResult> Handle<T>(Func<Task<T>> action)
 {
     try
@@ -216,6 +262,10 @@ static bool TryParseDate(string? value, out DateOnly? date)
 public sealed record AskRequest(string? Question);
 
 public sealed record CreateCaseRequest(string? Title, string? Number, string? Type, string? Description);
+
+public sealed record SetStatusRequest(string? Status);
+
+public sealed record AdminSettingsRequest(bool SignupsOpen);
 
 // Exposed for integration tests (WebApplicationFactory).
 public partial class Program;

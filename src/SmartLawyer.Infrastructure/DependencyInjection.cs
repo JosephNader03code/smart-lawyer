@@ -24,6 +24,7 @@ public static class DependencyInjection
             .AddInterceptors(sp.GetRequiredService<TenantConnectionInterceptor>()));
         services.AddSingleton(new TenantDbContextFactory(connectionString));
         services.AddScoped<AccountService>();
+        services.AddScoped<AdminService>();
         services.AddScoped<LegalSearchService>();
         services.AddScoped<LegalImportService>();
         services.TryAddSingleton(new ResearchOptions());
