@@ -177,7 +177,10 @@ smart-lawyer/
 - **يخلص لما:** CI أخضر + تقرير دقة حقيقي.
 
 ### M6 — إطلاق التجربة (20 محامي)
-- [ ] Deploy: API على Oracle Free (Docker)، Web على Cloudflare Pages
+- [x] Deploy على Vercel (Hobby): الواجهة `smart-lawyer-web.vercel.app` (Next.js من `apps/web`) والسيرفر `smart-lawyer-api.vercel.app` (container من `Dockerfile.vercel` عن طريق `vercel.json`)، في London جنب Supabase. اتأكدنا: الصحة، والبحث من Supabase، والـ 401 من غير دخول، والـ CORS، وتحويل الصفحات للدخول
+- [ ] مفتاح Groq في إعدادات مشروع السيرفر على Vercel (صاحب المشروع بيحطه بنفسه)
+- [ ] منع توقف Supabase المجاني بعد أسبوع من غير استخدام
+- ⚠️ خطة Vercel Hobby لاستخدام غير تجاري؛ قبل أي اشتراك مدفوع من المحامين لازم Pro أو استضافة تانية
 - [ ] Dashboard للاستهلاك والتكلفة
 - [ ] زرار تقييم (👍/👎 + تعليق) على كل إجابة
 - [ ] Backup يومي للـ database
